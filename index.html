@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goethes Osterspaziergang – Lernapp</title>
+    <style>
+        :root {
+            --primary: #4a7c44;
+            --secondary: #f5f2d0;
+            --accent: #d4a373;
+            --text: #2f3e46;
+            --wrong: #bc4749;
+            --right: #6a994e;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background-color: var(--secondary);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: var(--white);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid #e2e2ca;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-style: italic;
+            margin-bottom: 30px;
+            color: #777;
+        }
+
+        #poem-display {
+            margin-bottom: 40px;
+            white-space: pre-wrap;
+            font-size: 1.15rem;
+            border-left: 4px solid var(--accent);
+            padding-left: 25px;
+            min-height: 50px;
+        }
+
+        .stanza {
+            margin-bottom: 25px;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .options-container {
+            display: grid;
+            gap: 15px;
+        }
+
+        button {
+            background: var(--white);
+            border: 2px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            font-size: 1rem;
+            transition: all 0.2s;
+            text-align: left;
+            color: var(--text);
+        }
+
+        button:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        button.correct {
+            background: var(--right) !important;
+            color: white;
+            border-color: var(--right);
+        }
+
+        button.wrong {
+            background: var(--wrong) !important;
+            color: white;
+            border-color: var(--wrong);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e0e0ca;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.5s ease-out;
+        }
+
+        .finished {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .restart-btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            text-align: center;
+            display: inline-block;
+            margin-top: 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Osterspaziergang</h1>
+    <div class="subtitle">Johann Wolfgang von Goethe</div>
+    
+    <div class="progress-bar">
+        <div id="progress-fill"></div>
+    </div>
+
+    <div id="poem-display"></div>
+
+    <div id="quiz-area">
+        <p><strong>Wähle die richtige Fortsetzung:</strong></p>
+        <div id="options" class="options-container"></div>
+    </div>
+</div>
+
+<script>
+    const fullPoem = [
+        {
+            text: "Vom Eise befreit sind Strom und Bäche\nDurch des Frühlings holden, belebenden Blick,\nIm Tale grünet Hoffnungsglück;\nDer alte Winter, in seiner Schwäche,\nZog sich in rauhe Berge zurück.",
+            distractors: [
+                "Vom Felde befreit sind Wege und Stege\nDurch des Morgens milden, erwärmenden Schein,\nIm Garten kehrt neues Leben ein;\nDer graue Nebel, in träger Bewegung,\nVerliert sich langsam im helleren Hain.",
+                "Vom Froste erlöst sind Wiesen und Auen\nDurch des Lenzes freundlichen, wärmenden Blick,\nIm Tale regt sich neues Geschick;\nDer müde Winter, mit bleichen Brauen,\nZog sich in schweigende Wälder zurück."
+            ]
+        },
+        {
+            text: "Von dorther sendet er, fliehend, nur\nOhnmächtige Schauer körnigen Eises\nIn Streifen über die grünende Flur;\nAber die Sonne duldet kein Weißes,\nÜberall regt sich Bildung und Streben,\nAlles will sie mit Farben beleben;",
+            distractors: [
+                "Von fernher wehet er, zögernd, nur\nVerlorene Reste frostigen Schweigens\nIn Schleiern über die blühende Flur;\nAber der Frühling duldet kein Weichen,\nÜberall hebt sich Drängen und Leben,\nAlles scheint sich dem Lichte zu geben;",
+                "Von oben sendet er, schwindend, nur\nErmattete Zeichen nächtlichen Eises\nIn Flocken über die glänzende Flur;\nAber der Morgen duldet kein Leises,\nÜberall will sich Freude erheben,\nAlles beginnt sich neu zu beleben;"
+            ]
+        },
+        {
+            text: "Doch an Blumen fehlt's im Revier,\nSie nimmt geputzte Menschen dafür.\nKehre dich um, von diesen Höhen\nNach der Stadt zurück zu sehen!",
+            distractors: [
+                "Doch an Farben fehlt's nicht hier,\nSie schmückt die Felder weit vor dir.\nWende den Blick von diesen Höhen,\nUm den Strom im Licht zu sehen!",
+                "Doch an Stimmen fehlt's im Revier,\nSie nimmt die hellen Glocken dafür.\nKehre dich still von diesen Höhen,\nUm die Gärten nah zu sehen!"
+            ]
+        },
+        {
+            text: "Aus dem hohlen finstern Tor\nDringt ein buntes Gewimmel hervor.\nJeder sonnt sich heute so gern.\nSie feiern die Auferstehung des Herrn,\nDenn sie sind selber auferstanden.",
+            distractors: [
+                "Aus dem engen dunklen Tor\nTritt ein helles Gedränge hervor.\nJeder freut sich heute so gern.\nSie folgen dem frühlingsleuchtenden Stern,\nDenn sie sind dem Hause entkommen.",
+                "Aus dem alten steinernen Tor\nKommt ein fröhliches Treiben hervor.\nJeder wandert heute so gern.\nSie grüßen die Sonne, sie grüßen den Herrn,\nDenn sie sind dem Winter entronnen."
+            ]
+        },
+        {
+            text: "Aus niedriger Häuser dumpfen Gemächern,\nAus Handwerks- und Gewerbesbanden,\nAus dem Druck von Giebeln und Dächern,\nAus der Straßen quetschender Enge,\nAus der Kirchen ehrwürdiger Nacht\nSind sie alle ans Licht gebracht.",
+            distractors: [
+                "Aus winkliger Gassen schattigen Dächern,\nAus Werkstatt und Stube, aus Sorgen und Banden,\nAus dem Rauch von Kaminen und Fächern,\nAus der Häuser bedrängender Enge,\nAus der Glocken feierlicher Macht\nSind sie hinaus in den Tag erwacht.",
+                "Aus niedriger Türen verschlossenen Fächern,\nAus Arbeit und Alltag, aus Mühen und Banden,\nAus dem Schatten von Mauern und Dächern,\nAus der Höfe gedrängter Enge,\nAus der alten Kapellen Nacht\nSind sie alle ins Freie gebracht."
+            ]
+        },
+        {
+            text: "Sieh nur, sieh! wie behend sich die Menge\nDurch die Gärten und Felder zerschlägt,\nWie der Fluss in Breit' und Länge\nSo manchen lustigen Nachen bewegt,\nUnd, bis zum Sinken überladen,\nEntfernt sich dieser letzte Kahn.",
+            distractors: [
+                "Sieh nur, sieh! wie lebhaft die Menge\nSich durch Wiesen und Wege bewegt,\nWie der Strom in weiterer Länge\nSo manchen fröhlichen Kahn nun trägt,\nUnd, dicht mit Menschen überladen,\nZieht langsam fort der letzte Kahn.",
+                "Sieh nur, sieh! wie froh sich die Menge\nAn den Hecken und Feldern entlang bewegt,\nWie das Wasser in stiller Länge\nSo manchen schaukelnden Nachen trägt,\nUnd, schwer von Stimmen überladen,\nEntschwindet fern der letzte Kahn."
+            ]
+        },
+        {
+            text: "Selbst von des Berges fernen Pfaden\nBlicken uns farbige Kleider an.\nIch höre schon des Dorfs Getümmel,\nHier ist des Volkes wahrer Himmel,\nZufrieden jauchzet groß und klein:\nHier bin ich Mensch, hier darf ich sein!",
+            distractors: [
+                "Selbst von des Waldes grünen Pfaden\nLeuchten uns helle Gewänder an.\nIch höre schon des Marktes Getümmel,\nHier spannt sich weit der heitere Himmel,\nZufrieden wandert groß und klein:\nHier will ich frei und fröhlich sein!",
+                "Selbst von des Hügels sonnigen Pfaden\nGrüßen uns festliche Kleider an.\nIch höre schon der Wiesen Getümmel,\nHier öffnet sich der lichte Himmel,\nZufrieden singet groß und klein:\nHier kann der Frühling bei uns sein!"
+            ]
+        }
+    ];
+
+    let currentIndex = 0;
+
+    const poemDisplay = document.getElementById('poem-display');
+    const optionsContainer = document.getElementById('options');
+    const progressFill = document.getElementById('progress-fill');
+
+    function initQuiz() {
+        poemDisplay.innerHTML = '';
+        currentIndex = 0;
+        updateUI();
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function updateUI() {
+        const progress = (currentIndex / fullPoem.length) * 100;
+        progressFill.style.width = `${progress}%`;
+
+        if (currentIndex >= fullPoem.length) {
+            showFinished();
+            return;
+        }
+
+        renderOptions();
+    }
+
+    function renderOptions() {
+        optionsContainer.innerHTML = '';
+        const currentStep = fullPoem[currentIndex];
+        
+        const choices = [
+            { text: currentStep.text, correct: true },
+            ...currentStep.distractors.map(d => ({ text: d, correct: false }))
+        ];
+
+        shuffle(choices).forEach(choice => {
+            const btn = document.createElement('button');
+            btn.innerText = choice.text;
+            btn.onclick = () => handleChoice(choice, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function handleChoice(choice, btn) {
+        const buttons = optionsContainer.querySelectorAll('button');
+        buttons.forEach(b => b.style.pointerEvents = 'none');
+
+        if (choice.correct) {
+            btn.classList.add('correct');
+            setTimeout(() => {
+                const stanzaDiv = document.createElement('div');
+                stanzaDiv.className = 'stanza';
+                stanzaDiv.innerText = choice.text;
+                poemDisplay.appendChild(stanzaDiv);
+                
+                currentIndex++;
+                updateUI();
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }, 600);
+        } else {
+            btn.classList.add('wrong');
+            setTimeout(() => {
+                btn.classList.remove('wrong');
+                buttons.forEach(b => b.style.pointerEvents = 'auto');
+            }, 800);
+        }
+    }
+
+    function showFinished() {
+        document.getElementById('quiz-area').innerHTML = `
+            <div class="finished">
+                <h3>Wunderbar gemeistert!</h3>
+                <p>Du beherrschst den Osterspaziergang nun sicher.</p>
+                <button class="restart-btn" onclick="location.reload()">Noch einmal spazieren</button>
+            </div>
+        `;
+        progressFill.style.width = `100%`;
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
